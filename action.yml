@@ -1,0 +1,81 @@
+name: "Lean Lakefile Lint"
+description: "Lint Lean 4 Lake project configurations (lakefile.toml, lakefile.lean, lean-toolchain, lake-manifest.json)."
+
+inputs:
+  path:
+    description: "Path to the Lean 4 project directory to lint."
+    required: false
+    default: "."
+  profile:
+    description: "Lint profile: default, strict, or palomar."
+    required: false
+    default: "default"
+  ignore:
+    description: "Comma-separated list of rule IDs to ignore (e.g. LLL003,LLL012)."
+    required: false
+    default: ""
+  fail-on:
+    description: "Minimum severity to fail the action: error, warning, info, or none."
+    required: false
+    default: "error"
+  format:
+    description: "Output format: text, json, markdown, or sarif."
+    required: false
+    default: "markdown"
+
+outputs:
+  error-count:
+    description: "Number of error findings."
+    value: ${{ steps.lint.outputs.error-count }}
+  warning-count:
+    description: "Number of warning findings."
+    value: ${{ steps.lint.outputs.warning-count }}
+  status:
+    description: "Overall lint status (pass or fail)."
+    value: ${{ steps.lint.outputs.status }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run lean-lakefile-lint
+      id: lint
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_IGNORE: ${{ inputs.ignore }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_FORMAT: ${{ inputs.format }}
+      run: |
+        set -euo pipefail
+        export PYTHONPATH="${ACTION_PATH}/src${PYTHONPATH:+:${PYTHONPATH}}"
+
+        COMMON_ARGS=(lint "${INPUT_PATH}" --profile "${INPUT_PROFILE}" --fail-on "${INPUT_FAIL_ON}")
+        if [[ -n "${INPUT_IGNORE}" ]]; then
+          COMMON_ARGS+=(--ignore "${INPUT_IGNORE}")
+        fi
+
+        set +e
+        JSON_OUT="$(python3 -m lean_lakefile_lint "${COMMON_ARGS[@]}" --format json)"
+        STATUS=$?
+        set -e
+
+        python3 - "${JSON_OUT}" <<'PY' >> "${GITHUB_OUTPUT}"
+        import json, sys
+        data = json.loads(sys.argv[1])
+        print(f"error-count={data['counts']['errors']}")
+        print(f"warning-count={data['counts']['warnings']}")
+        print(f"status={data['status']}")
+        PY
+
+        set +e
+        REPORT_OUT="$(python3 -m lean_lakefile_lint "${COMMON_ARGS[@]}" --format "${INPUT_FORMAT}")"
+        set -e
+
+        printf '%s\n' "${REPORT_OUT}"
+        if [[ "${INPUT_FORMAT}" == "markdown" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+          printf '%s\n' "${REPORT_OUT}" >> "${GITHUB_STEP_SUMMARY}"
+        fi
+
+        exit "${STATUS}"

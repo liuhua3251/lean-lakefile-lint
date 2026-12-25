@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lean-lakefile-lint"
+version = "0.1.0"
+description = "Zero-dependency CLI linter and GitHub Action for Lean 4 lakefile.toml, lakefile.lean, lean-toolchain, and lake-manifest.json."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+authors = [
+    { name = "liuhua" },
+]
+keywords = ["lean4", "lake", "lakefile", "linter", "mathlib", "cli"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/liuhua3251/lean-lakefile-lint"
+Repository = "https://github.com/liuhua3251/lean-lakefile-lint"
+
+[project.scripts]
+lean-lakefile-lint = "lean_lakefile_lint.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
